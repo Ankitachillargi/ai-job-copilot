@@ -8,8 +8,10 @@ const openai = new OpenAI({
 
 
 
-export const analyzeResumeService = async (resumeId: number, jobId: number) => {
-
+export const analyzeResumeService = async (
+  resumeId: number,
+  jobId: number
+) => {
   // 1️⃣ Check if analysis already exists (CACHE)
   const [existing]: any = await pool.execute(
     "SELECT * FROM ai_analyses WHERE resume_id = ? AND job_id = ?",
@@ -17,7 +19,15 @@ export const analyzeResumeService = async (resumeId: number, jobId: number) => {
   );
 
   if (existing.length > 0) {
-    return existing[0];
+    const row = existing[0];
+
+    return {
+      resume_id: row.resume_id,
+      job_id: row.job_id,
+      match_score: row.match_score,
+      missing_skills: JSON.parse(row.missing_skills),
+      recommendations: JSON.parse(row.recommendations),
+    };
   }
 
   // 2️⃣ Fetch resume text
@@ -47,15 +57,17 @@ export const analyzeResumeService = async (resumeId: number, jobId: number) => {
   const trimmedResume = resumeText.slice(0, MAX_RESUME_LENGTH);
   const trimmedJD = jobDescription.slice(0, MAX_JD_LENGTH);
 
-  // 5️⃣ Prompt
+  // 5️⃣ Strong Prompt
   const prompt = `
-Compare the resume with the job description.
+You are an AI assistant that analyzes resumes against job descriptions.
 
-Return ONLY JSON in this format:
+Strictly return valid JSON only. No explanations, no text outside JSON.
+
+Format:
 {
-  "match_score": number,
-  "missing_skills": [],
-  "recommendations": []
+  "match_score": number (0-100),
+  "missing_skills": string[],
+  "recommendations": string[]
 }
 
 Resume:
@@ -71,12 +83,31 @@ ${trimmedJD}
     messages: [{ role: "user", content: prompt }],
   });
 
-  const aiText = response.choices[0].message.content;
+  const aiText = response.choices[0]?.message?.content;
 
-  // 7️⃣ Parse AI JSON
-  const aiResult = JSON.parse(aiText as string);
+  if (!aiText) {
+    throw new Error("Empty AI response");
+  }
 
-  // 8️⃣ Store in database
+  // 7️⃣ Safe JSON parsing
+  let aiResult;
+
+  try {
+    aiResult = JSON.parse(aiText);
+  } catch (error) {
+    console.error("AI parsing failed:", aiText);
+    throw new Error("AI response parsing failed");
+  }
+
+  // 8️⃣ Validate AI output
+  if (
+    typeof aiResult.match_score !== "number" ||
+    !Array.isArray(aiResult.missing_skills) ||
+    !Array.isArray(aiResult.recommendations)
+  ) {
+    throw new Error("Invalid AI response structure");
+  }
+
   await pool.execute(
     `INSERT INTO ai_analyses
      (resume_id, job_id, match_score, missing_skills, recommendations)
@@ -86,17 +117,16 @@ ${trimmedJD}
       jobId,
       aiResult.match_score,
       JSON.stringify(aiResult.missing_skills),
-      JSON.stringify(aiResult.recommendations)
+      JSON.stringify(aiResult.recommendations),
     ]
   );
 
-  // 9️⃣ Return structured result
+  // 🔟 Return structured result
   return {
     resume_id: resumeId,
     job_id: jobId,
     match_score: aiResult.match_score,
     missing_skills: aiResult.missing_skills,
-    recommendations: aiResult.recommendations
+    recommendations: aiResult.recommendations,
   };
-
 };
