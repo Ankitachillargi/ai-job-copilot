@@ -1,22 +1,32 @@
-"use client";
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { Toaster } from "@/components/ui/Toaster";
+import { AuthHydrator } from "@/components/AuthHydrator";
 
-import { useEffect } from "react";
-import { useAuthStore } from "@/store/authStore";
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "AI Job Copilot",
+  description: "AI-powered resume analysis and job matching platform",
+};
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const loadFromStorage = useAuthStore((s) => s.loadFromStorage);
-  useEffect(() => {
-    console.log("🔥 Running loadFromStorage");
-    loadFromStorage();
-  }, []);
-
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={inter.variable}>
+      <body>
+        <AuthHydrator />
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

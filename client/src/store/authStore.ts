@@ -1,11 +1,12 @@
 import { create } from "zustand";
+import type { AuthUser } from "@/lib/types";
 
 interface AuthState {
-  user: any;
+  user: AuthUser | null;
   token: string | null;
   isHydrated: boolean;
 
-  setAuth: (user: any, token: string) => void;
+  setAuth: (user: AuthUser, token: string) => void;
   loadFromStorage: () => void;
   logout: () => void;
 }
@@ -24,21 +25,25 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   loadFromStorage: () => {
     const token = localStorage.getItem("token");
-    const user = localStorage.getItem("user");
+    const userRaw = localStorage.getItem("user");
 
-    if (token && user) {
-      set({
-        token,
-        user: JSON.parse(user),
-        isHydrated: true,
-      });
-    } else {
-      set({
-        isHydrated: true,
-      });
+    if (token && userRaw) {
+      try {
+        set({
+          token,
+          user: JSON.parse(userRaw) as AuthUser,
+          isHydrated: true,
+        });
+        return;
+      } catch {
+        // Corrupt stored user — clear it and treat as signed out.
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+      }
     }
+    set({ isHydrated: true });
   },
-//logout Functionality
+
   logout: () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
