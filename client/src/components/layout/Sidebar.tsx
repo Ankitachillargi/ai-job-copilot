@@ -23,6 +23,7 @@ interface NavItem {
   soon?: boolean;
 }
 
+//Nav Item list
 const nav: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "My Resumes", href: "/resumes", icon: FileText },
