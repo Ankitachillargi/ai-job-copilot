@@ -2,8 +2,6 @@ import app from "./src/app";
 import { pool } from "./src/db/db";
 import { env } from "./src/config/env";
 
-
-
 async function startServer() {
   try {
     await pool.query("SELECT 1");
