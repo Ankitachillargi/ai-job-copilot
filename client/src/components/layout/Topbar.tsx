@@ -6,6 +6,8 @@ import { Menu, LogOut, User as UserIcon, ChevronDown } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { getErrorMessage } from "@/lib/api";
 
+//Routes 
+
 const pageTitles: Record<string, { title: string; crumb: string }> = {
   "/dashboard": { title: "Dashboard", crumb: "Workspace" },
   "/resumes": { title: "My Resumes", crumb: "Workspace" },
