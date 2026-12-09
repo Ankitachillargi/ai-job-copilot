@@ -62,6 +62,7 @@ export function Sidebar({
         >
           <Sparkle className="w-4 h-4 text-white" />
         </div>
+
         {!collapsed && (
           <div className="leading-tight">
             <p className="text-sm font-semibold text-[var(--text)]">Job Copilot</p>
