@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { analyzeResumeService } from "../services/ai.service";
 
+
 export const analyzeResume = async (req: Request, res: Response) => {
   try {
     const jobId = Number(req.params.jobId);
